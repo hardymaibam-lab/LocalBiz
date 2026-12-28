@@ -1,0 +1,90 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794888930309,
+      "tag": "0000_localbiz_accounts_and_marketplace",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794889105212,
+      "tag": "0001_localbiz_member_business_setup",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794889259442,
+      "tag": "0002_localbiz_secure_admin_and_business_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794889379259,
+      "tag": "0003_localbiz_listing_moderation",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794889922564,
+      "tag": "0004_localbiz_activity_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794889986873,
+      "tag": "0005_localbiz_public_approved_business_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794891025543,
+      "tag": "0006_moderate_localbiz_promotions",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794891108091,
+      "tag": "0007_allow_vendor_business_resubmission",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794891181209,
+      "tag": "0008_requeue_changed_localbiz_content",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794891292665,
+      "tag": "0009_secure_localbiz_view_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794891474630,
+      "tag": "0010_save_localbiz_favorites",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794891495989,
+      "tag": "0011_review_edited_localbiz_products",
+      "breakpoints": true
+    }
+  ]
+}
