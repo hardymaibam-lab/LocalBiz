@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.2"
   }
   public: {
     Tables: {
@@ -30,6 +30,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           contact_email?: string | null
@@ -72,6 +73,7 @@ export type Database = {
           product_id: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -117,6 +119,7 @@ export type Database = {
           product_id: string | null
           viewer_id: string | null
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -167,6 +170,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           category: string
@@ -214,6 +218,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_status?: string
           created_at?: string
@@ -245,6 +250,7 @@ export type Database = {
           updated_at: string
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -287,6 +293,7 @@ export type Database = {
           product_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           business_id?: string | null
           created_at?: string
@@ -325,6 +332,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
