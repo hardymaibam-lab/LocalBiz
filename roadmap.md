@@ -2,7 +2,7 @@
 
 - [x] Build a Karnataka-focused marketplace home and business discovery pages from the supplied template and brief.
 - [x] Adapt example businesses, location copy, registration defaults, and page metadata to Karnataka.
-- [x] Connect listings, offers, member profiles, vendor workspace, admin moderation, and recorded activity to Lovable Cloud.
+- [x] Connect listings, offers, member profiles, vendor workspace, admin moderation, and recorded activity to our own Supabase project.
 - [x] Add persistent saved listings and customer saved-list page.
 - [x] Complete promotion photo upload previews and distinguish moderation states/actions.
 - [x] Add page-specific share/search metadata and honest empty/error states.

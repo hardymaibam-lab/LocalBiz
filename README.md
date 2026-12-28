@@ -1,25 +1,28 @@
-# Template To Dream Site
+# LocalBiz
 
-with reference to the attached website template zip file 
-design my website
+A Karnataka-focused marketplace for discovering local businesses, makers, and services.
 
-This project was built with [Lovable](https://lovable.dev).
+## Local development
 
-## Build with Lovable
+1. Install Node.js and npm.
+2. Install dependencies and create your local environment file:
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/753e0e9f-2d3c-4680-9f10-3e18aee203cb).
+   ```sh
+   npm install
+   cp .env.example .env
+   ```
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+   On Windows PowerShell, use `Copy-Item .env.example .env`.
+3. In `.env`, set your hosted Supabase project URL and publishable/anon key from **Supabase Dashboard → Project Settings → API**.
+4. Start the development server:
 
-## Development
+   ```sh
+   npm run dev
+   ```
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Checks
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+npm run build
+npm run test
 ```
