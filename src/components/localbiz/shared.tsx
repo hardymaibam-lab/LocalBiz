@@ -64,31 +64,54 @@ const iconMap = {
   cpu: Cpu,
 };
 
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="8 8 48 48"
+      fill="none"
+      aria-hidden="true"
+      className={cn("size-7 shrink-0", className)}
+    >
+      <g stroke="#1B3B2B" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="19" y="12" width="26" height="5.5" rx="2.5" />
+        <path d="M18.5 18.5 12.5 29" />
+        <path d="M45.5 18.5 51.5 29" />
+        <path d="M25.5 18.5 22.5 29" />
+        <path d="M32 18.5V29" />
+        <path d="M38.5 18.5 41.5 29" />
+        <path d="M12.5 29a4.875 3.8 0 0 0 9.75 0 4.875 3.8 0 0 0 9.75 0 4.875 3.8 0 0 0 9.75 0 4.875 3.8 0 0 0 9.75 0" />
+        <path d="M16 32.5V51.5H48V32.5" />
+        <path d="M26.5 51.5V41.5H37.5V51.5" />
+      </g>
+      <g stroke="#9E3B14" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 41.5 26 35.5 30.5 39 42.5 28.5" />
+        <path d="M36.5 28.5H42.5V34.5" />
+      </g>
+    </svg>
+  );
+}
+
 export function Logo({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   return (
     <Link
       to="/"
       aria-label="LocalBiz home"
       className={cn(
-        "group inline-flex shrink-0 items-center gap-1.5",
+        "group inline-flex shrink-0 items-center gap-2",
         light ? "text-sidebar-accent-foreground" : "text-ink",
       )}
     >
-      {compact ? (
-        <span className="grid size-8 place-items-center rounded-lg bg-terracotta text-white">
-          <Store className="size-4" />
-        </span>
-      ) : (
-        <>
-          <span className="font-display text-2xl font-semibold tracking-tight">LocalBiz</span>
-          <span
-            aria-hidden="true"
-            className={cn(
-              "mt-2 size-2 rounded-full transition-transform group-hover:scale-125",
-              light ? "bg-hero-warm" : "bg-terracotta",
-            )}
-          />
-        </>
+      <span
+        className={cn(
+          "grid place-items-center transition-transform group-hover:scale-105",
+          light ? "size-9 rounded-lg bg-linen p-1" : "size-8",
+        )}
+      >
+        <LogoMark className="size-full" />
+      </span>
+      {!compact && (
+        <span className="font-display text-2xl font-semibold tracking-tight">LocalBiz</span>
       )}
     </Link>
   );
