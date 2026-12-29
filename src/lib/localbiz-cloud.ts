@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
-import { getFallbackListingImage, type Business, type LocalProduct } from "@/lib/localbiz-data";
+import { getFallbackListingImage, getFallbackProductImage, type Business, type LocalProduct } from "@/lib/localbiz-data";
 
 export type BusinessRow = Tables<"businesses">;
 export type ProductRow = Tables<"products">;
@@ -14,7 +14,7 @@ export function toBusiness(row: BusinessRow): Business {
     category: row.category,
     location: row.location,
     description: row.description,
-    image: row.cover_image_url?.trim() || getFallbackListingImage(row.slug, row.category),
+    image: row.cover_image_url?.trim() || getFallbackListingImage(row.slug, row.category, row.name),
     logo: row.logo_url,
     initial: row.name.slice(0, 1).toUpperCase(),
     accent: "plum",
@@ -31,7 +31,9 @@ export function toProduct(row: ProductRow, business: Business): LocalProduct {
     price: row.price,
     category: row.category,
     business,
-    image: row.image_url?.trim() || getFallbackListingImage(business.slug, business.category),
+    image:
+      row.image_url?.trim() ||
+      getFallbackProductImage(row.slug, row.name, row.category, business.slug, business.category, business.name),
     status: row.status,
     description: row.description,
   };
@@ -128,7 +130,7 @@ export async function listPublicOffers() {
   const today = getKarnatakaDate();
   const { data, error } = await supabase
     .from("promotions")
-    .select("*, businesses!inner(name, slug)")
+    .select("*, businesses!inner(name, slug, category, location)")
     .eq("review_state", "approved")
     .eq("status", "active")
     .or(`valid_until.is.null,valid_until.gte.${today}`)

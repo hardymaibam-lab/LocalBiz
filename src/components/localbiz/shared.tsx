@@ -70,17 +70,25 @@ export function Logo({ light = false, compact = false }: { light?: boolean; comp
       to="/"
       aria-label="LocalBiz home"
       className={cn(
-        "inline-flex items-center gap-2.5 font-bold",
-        light ? "text-sidebar-accent-foreground" : "text-foreground",
+        "group inline-flex shrink-0 items-center gap-1.5",
+        light ? "text-sidebar-accent-foreground" : "text-ink",
       )}
     >
-      <span className="grid size-9 place-items-center rounded-xl bg-gradient-primary text-primary-foreground">
-        <Store className="size-[18px]" />
-      </span>
-      {!compact && (
-        <span className="text-[19px] tracking-tight">
-          localbiz<span className="text-primary">.</span>
+      {compact ? (
+        <span className="grid size-8 place-items-center rounded-lg bg-terracotta text-white">
+          <Store className="size-4" />
         </span>
+      ) : (
+        <>
+          <span className="font-display text-2xl font-semibold tracking-tight">LocalBiz</span>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "mt-2 size-2 rounded-full transition-transform group-hover:scale-125",
+              light ? "bg-hero-warm" : "bg-terracotta",
+            )}
+          />
+        </>
       )}
     </Link>
   );
@@ -103,17 +111,17 @@ export function CustomerHeader({ active = "home" }: { active?: string }) {
     { title: "For businesses", to: "/vendor", key: "vendor" },
   ];
   return (
-    <header className="customer-header sticky top-0 z-40 border-b border-border/75 bg-background/95 backdrop-blur-lg">
-      <div className="mx-auto flex h-[72px] max-w-[1280px] items-center justify-between px-5 md:px-9">
+    <header className="customer-header sticky top-0 z-40 border-b border-rule bg-linen/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Logo />
-        <nav className="hidden items-center gap-9 lg:flex">
+        <nav className="hidden items-center gap-8 text-sm font-medium text-muted-foreground md:flex" aria-label="Primary navigation">
           {nav.map((item) => (
             <Link
               key={item.key}
               to={item.to}
               className={cn(
-                "text-sm font-medium transition-colors hover:text-primary",
-                active === item.key ? "text-foreground" : "text-muted-foreground",
+                "transition-colors hover:text-ink",
+                active === item.key && "text-ink",
               )}
             >
               {item.title}
@@ -124,26 +132,30 @@ export function CustomerHeader({ active = "home" }: { active?: string }) {
           {member ? (
             <>
               {member.roles.includes("vendor") && (
-                <Button asChild size="sm" variant="outline"><Link to="/vendor">Business workspace</Link></Button>
+                <Button asChild size="sm" variant="outline" className="rounded-lg border-rule bg-card text-ink hover:border-ink/40 hover:bg-card">
+                  <Link to="/vendor">Business workspace</Link>
+                </Button>
               )}
               {member.roles.includes("admin") && (
-                <Button asChild size="sm" variant="outline"><Link to="/admin">Admin</Link></Button>
+                <Button asChild size="sm" variant="outline" className="rounded-lg border-rule bg-card text-ink hover:border-ink/40 hover:bg-card">
+                  <Link to="/admin">Admin</Link>
+                </Button>
               )}
-              <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button>
+              <Button size="sm" variant="ghost" className="text-muted-foreground hover:bg-linen-alt hover:text-ink" onClick={signOut}>Sign out</Button>
             </>
           ) : (
             <>
-          <Link
-            to="/login"
-            className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary"
-          >
-            Log in
-          </Link>
-          <Button asChild size="sm" className="h-10 px-5">
-            <Link to="/register">
-              Join your community <ArrowRight className="size-4" />
-            </Link>
-          </Button>
+              <Link
+                to="/login"
+                className="rounded-lg border border-rule bg-card px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink/40"
+              >
+                Log in
+              </Link>
+              <Button asChild size="sm" className="h-9 rounded-lg bg-terracotta px-4 font-semibold text-white shadow-none hover:bg-terracotta-dark">
+                <Link to="/register">
+                  Join your community <ArrowRight className="size-4" />
+                </Link>
+              </Button>
             </>
           )}
         </div>
@@ -152,47 +164,47 @@ export function CustomerHeader({ active = "home" }: { active?: string }) {
           title={open ? "Close navigation" : "Open navigation"}
           size="icon"
           variant="ghost"
-          className="lg:hidden"
+          className="text-ink hover:bg-linen-alt md:hidden"
           onClick={() => setOpen(!open)}
         >
           {open ? <X /> : <Menu />}
         </Button>
       </div>
       {open && (
-        <nav className="grid gap-1 border-t border-border bg-background px-5 py-4 lg:hidden">
+        <nav className="grid gap-1 border-t border-rule bg-linen px-4 py-4 md:hidden">
           {nav.map((item) => (
             <Link
               key={item.key}
               to={item.to}
               onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-3 text-sm font-medium hover:bg-muted"
+              className="rounded-lg px-3 py-2.5 text-sm font-medium text-ink hover:bg-linen-alt"
             >
               {item.title}
             </Link>
           ))}
-          <div className="mt-2 flex flex-wrap gap-2 border-t border-border pt-3">
+          <div className="mt-2 flex flex-wrap gap-2 border-t border-rule pt-3">
             {member ? (
               <>
                 {member.roles.includes("vendor") && (
-                  <Button asChild variant="outline" className="flex-1" onClick={() => setOpen(false)}>
+                  <Button asChild variant="outline" className="flex-1 rounded-lg border-rule bg-card" onClick={() => setOpen(false)}>
                     <Link to="/vendor">Business workspace</Link>
                   </Button>
                 )}
                 {member.roles.includes("admin") && (
-                  <Button asChild variant="outline" className="flex-1" onClick={() => setOpen(false)}>
+                  <Button asChild variant="outline" className="flex-1 rounded-lg border-rule bg-card" onClick={() => setOpen(false)}>
                     <Link to="/admin">Admin</Link>
                   </Button>
                 )}
-                <Button variant="outline" className="flex-1" onClick={signOut}>Sign out</Button>
+                <Button variant="outline" className="flex-1 rounded-lg border-rule bg-card" onClick={signOut}>Sign out</Button>
               </>
             ) : (
               <>
-            <Button asChild variant="outline" className="flex-1">
-              <Link to="/login">Log in</Link>
-            </Button>
-            <Button asChild className="flex-1">
-              <Link to="/register">Join your community</Link>
-            </Button>
+                <Button asChild variant="outline" className="flex-1 rounded-lg border-rule bg-card">
+                  <Link to="/login">Log in</Link>
+                </Button>
+                <Button asChild className="flex-1 rounded-lg bg-terracotta text-white hover:bg-terracotta-dark">
+                  <Link to="/register">Join your community</Link>
+                </Button>
               </>
             )}
           </div>
@@ -204,45 +216,61 @@ export function CustomerHeader({ active = "home" }: { active?: string }) {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-card">
-      <div className="mx-auto grid max-w-[1280px] gap-8 px-5 py-9 sm:grid-cols-2 md:grid-cols-4 md:px-9">
-        <div>
-          <Logo />
-          <p className="mt-3 max-w-xs text-sm leading-6 text-muted-foreground">
-            Good things grow when we shop a little closer to home.
-          </p>
-        </div>
-        <div>
-          <p className="text-sm font-semibold">Discover</p>
-          <div className="mt-3 grid gap-2.5 text-sm text-muted-foreground">
-            <Link to="/explore" className="hover:text-primary">
-              Explore businesses
-            </Link>
-            <Link to="/explore" className="hover:text-primary">
-              Browse categories
-            </Link>
+    <footer className="border-t border-rule bg-linen-alt text-sm">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <Logo />
+            <p className="mt-3 max-w-xs text-xs leading-relaxed text-muted-foreground sm:text-sm">
+              Good things grow when we shop a little closer to home. Built for independent makers across Karnataka.
+            </p>
+          </div>
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">Discover</h3>
+            <ul className="mt-3 space-y-2 text-muted-foreground">
+              <li>
+                <Link to="/explore" className="transition-colors hover:text-ink">
+                  Explore businesses
+                </Link>
+              </li>
+              <li>
+                <Link to="/explore" className="transition-colors hover:text-ink">
+                  Browse categories
+                </Link>
+              </li>
+              <li>
+                <Link to="/saved" className="transition-colors hover:text-ink">
+                  Saved listings
+                </Link>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">For Business Owners</h3>
+            <ul className="mt-3 space-y-2 text-muted-foreground">
+              <li>
+                <Link to="/vendor" className="transition-colors hover:text-ink">
+                  Business dashboard
+                </Link>
+              </li>
+              <li>
+                <Link to="/register" className="transition-colors hover:text-ink">
+                  List your business
+                </Link>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">Made for Local</h3>
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+              Discover bakeries, handloom ateliers, fresh produce markets, and independent shops across Karnataka.
+            </p>
           </div>
         </div>
-        <div>
-          <p className="text-sm font-semibold">For local businesses</p>
-          <div className="mt-3 grid gap-2.5 text-sm text-muted-foreground">
-            <Link to="/vendor" className="hover:text-primary">
-              Business dashboard
-            </Link>
-            <Link to="/register" className="hover:text-primary">
-              List your business
-            </Link>
-          </div>
+        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-rule pt-6 text-xs text-muted-foreground sm:flex-row">
+          <p>LocalBiz · Supporting independent communities across Karnataka.</p>
+          <p>Example storefronts are labelled</p>
         </div>
-        <div>
-          <p className="text-sm font-semibold">A place to start local</p>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            A community-first guide to the makers, shops, and services across Karnataka.
-          </p>
-        </div>
-      </div>
-      <div className="border-t border-border px-5 py-4 text-center text-xs text-muted-foreground">
-        LocalBiz · Karnataka, India · Example storefronts are labelled
       </div>
     </footer>
   );
@@ -250,36 +278,50 @@ export function SiteFooter() {
 
 export function SectionHeading({
   eyebrow,
+  eyebrowClassName,
   title,
   text,
   action,
   to = "/explore",
+  rightSlot,
 }: {
   eyebrow?: string;
+  eyebrowClassName?: string;
   title: string;
   text?: string;
   action?: string;
   to?: string;
+  rightSlot?: ReactNode;
 }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
         {eyebrow && (
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+          <p
+            className={cn(
+              "text-[11px] font-semibold uppercase tracking-[0.14em] text-terracotta",
+              eyebrowClassName,
+            )}
+          >
             {eyebrow}
           </p>
         )}
-        <h2 className="text-[25px] font-semibold leading-tight sm:text-[30px]">{title}</h2>
-        {text && <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{text}</p>}
+        <h2 className="mt-1 font-display text-2xl font-medium leading-tight text-ink sm:text-3xl">
+          {title}
+        </h2>
+        {text && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{text}</p>}
       </div>
-      {action && (
-        <Button asChild variant="outline" size="sm" className="gap-2">
-          <Link to={to}>
-            {action}
-            <ArrowRight className="size-4" />
-          </Link>
-        </Button>
-      )}
+      {rightSlot
+        ? rightSlot
+        : action && (
+            <Link
+              to={to}
+              className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-rule bg-card px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-ink/40 sm:self-auto"
+            >
+              {action}
+              <ArrowRight className="size-3.5" />
+            </Link>
+          )}
     </div>
   );
 }
@@ -297,41 +339,56 @@ export function BusinessCard({
       to="/business/$slug"
       params={{ slug: business.slug }}
       className={cn(
-        "group min-w-0 overflow-hidden rounded-xl border border-border bg-card transition-all hover:-translate-y-1 hover:shadow-card",
-        compact && "flex",
+        "group flex min-w-0 flex-col overflow-hidden rounded-xl border border-rule bg-card transition-colors hover:border-ink/30 animate-fade-up",
+        compact && "flex-row",
       )}
     >
       <div
         className={cn(
-          "relative overflow-hidden bg-muted",
-          compact ? "h-[126px] w-[37%] shrink-0" : "aspect-[1.55]",
+          "relative overflow-hidden bg-linen-alt",
+          compact ? "h-[126px] w-[37%] shrink-0" : "aspect-[16/10]",
         )}
       >
         <LocalBizImage
           src={business.image}
-          alt={`${business.name}, ${business.category}`}
+          alt={`${business.name} in ${business.location} — ${business.category}`}
           width={1024}
           height={1024}
           loading="lazy"
-          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
+        {!compact && (
+          <span className="absolute left-3 top-3 rounded-md border border-rule bg-card/95 px-2.5 py-1 text-[11px] font-semibold text-ink">
+            {business.category}
+          </span>
+        )}
         {isExample && (
-          <span className="absolute left-3 top-3 rounded-md bg-card/95 px-2 py-1 text-[10px] font-medium">Example</span>
+          <span className="absolute right-3 top-3 rounded-md border border-rule bg-card/95 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+            Example
+          </span>
         )}
       </div>
-      <div className="min-w-0 flex-1 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="truncate font-semibold text-foreground group-hover:text-primary">
+      <div className="flex min-w-0 flex-1 flex-col p-5">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="font-display text-xl font-medium text-ink transition-colors group-hover:text-terracotta">
             {business.name}
           </h3>
         </div>
-        <p className="mt-1.5 text-xs font-medium text-primary">{business.category}</p>
-        <p className="mt-2 line-clamp-2 text-sm leading-5 text-muted-foreground">
+        {compact && (
+          <p className="mt-1 text-xs font-medium text-terracotta">{business.category}</p>
+        )}
+        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
           {business.description}
         </p>
-        <div className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <MapPin className="size-3.5 shrink-0" />
-          <span className="truncate">{business.location}</span>
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-rule/80 pt-4">
+          <span className="inline-flex min-w-0 items-center gap-1 text-xs font-medium text-muted-foreground">
+            <MapPin className="size-3.5 shrink-0 text-terracotta" />
+            <span className="truncate">{business.location}</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-terracotta transition-colors group-hover:text-terracotta-dark">
+            View shop
+            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+          </span>
         </div>
       </div>
     </Link>
@@ -344,36 +401,44 @@ export function ProductCard({ product }: { product: (typeof products)[number] })
     <Link
       to="/product/$slug"
       params={{ slug: product.slug }}
-      className="group min-w-0 overflow-hidden rounded-xl border border-border bg-card transition-all hover:-translate-y-1 hover:shadow-card"
+      className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-rule bg-card transition-colors hover:border-ink/30 animate-fade-up"
     >
-      <div className="relative aspect-square overflow-hidden bg-muted">
+      <div className="relative aspect-[4/3] overflow-hidden bg-linen-alt">
         <LocalBizImage
           src={product.image}
-          alt={product.name}
+          alt={`${product.name} by ${product.business.name} in ${product.business.location}`}
           width={1024}
           height={1024}
           loading="lazy"
-          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+          className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
         {isExample && (
-          <span className="absolute right-3 top-3 rounded-md bg-card/95 px-2 py-1 text-[10px] font-medium">Example</span>
+          <span className="absolute right-3 top-3 rounded-md border border-rule bg-card/95 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+            Example
+          </span>
         )}
-        <span className="absolute left-3 top-3 rounded-md bg-card/95 px-2 py-1 text-[11px] font-medium text-foreground shadow-sm">
-          {product.category}
-        </span>
       </div>
-      <div className="p-4">
+      <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-semibold group-hover:text-primary">{product.name}</h3>
-          <span className="whitespace-nowrap text-sm font-semibold">
+          <h3 className="text-sm font-semibold leading-snug text-ink transition-colors group-hover:text-terracotta">
+            {product.name}
+          </h3>
+          <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-ink">
             {formatPrice(product.price)}
           </span>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">From {product.business.name} · {product.business.location}</p>
-        <p className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary">
-          View details{" "}
-          <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+        <p className="mt-1 text-xs text-muted-foreground">
+          {product.business.name} · {product.business.location}
         </p>
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <span className="rounded bg-botanical/10 px-2 py-0.5 text-[11px] font-medium text-botanical">
+            {product.category}
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-terracotta transition-colors group-hover:text-terracotta-dark">
+            View details
+            <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </div>
       </div>
     </Link>
   );
@@ -398,11 +463,16 @@ export function CategoryPill({
       aria-label={`Show ${name} businesses`}
       onClick={onClick}
       className={cn(
-        "flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 text-center transition-colors hover:border-primary/45 hover:bg-secondary/40",
-        selected && "border-primary/60 bg-secondary/60 text-primary",
+        "flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl border border-rule bg-card px-3 text-center transition-colors hover:border-ink/40 hover:bg-linen-alt",
+        selected && "border-ink bg-ink text-linen hover:border-ink hover:bg-ink",
       )}
     >
-      <span className="grid size-9 place-items-center rounded-lg bg-secondary text-primary">
+      <span
+        className={cn(
+          "grid size-9 place-items-center rounded-lg bg-linen-alt text-terracotta",
+          selected && "bg-linen/15 text-linen",
+        )}
+      >
         <Icon className="size-[18px]" />
       </span>
       <span className="text-xs font-medium">{name}</span>
@@ -415,40 +485,80 @@ export function CustomerSearch({
   onChange,
   onSubmit,
   compact = false,
+  locations,
+  location = "all",
+  onLocationChange,
 }: {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
   compact?: boolean;
+  locations?: { value: string; label: string }[];
+  location?: string;
+  onLocationChange?: (value: string) => void;
 }) {
+  const showLocationSelect = Boolean(locations && onLocationChange && !compact);
   return (
     <form
+      role="search"
       className={cn(
-        "flex w-full items-center gap-2 rounded-lg border border-input bg-card shadow-sm focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/10",
-        compact ? "h-11 px-3" : "h-14 p-1.5 pl-4",
+        "flex w-full items-stretch rounded-xl border border-rule bg-card shadow-sm focus-within:border-ink/40",
+        compact
+          ? "h-11 items-center gap-2 px-3"
+          : "flex-col gap-1.5 p-1.5 sm:flex-row sm:items-center",
       )}
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
       }}
     >
-      <Search className="size-[18px] shrink-0 text-muted-foreground" />
-      <Input
-        aria-label="Search businesses, products, or categories"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-full min-w-0 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
-        placeholder="Business, product, or category"
-      />
-      <span className="hidden whitespace-nowrap border-l border-border pl-3 text-xs text-muted-foreground sm:inline-flex sm:items-center sm:gap-1">
-        <MapPin className="size-3.5" />
-        Karnataka
-      </span>
+      <div className={cn("flex flex-1 items-center gap-2.5", compact ? "min-w-0" : "px-3 py-2.5")}>
+        <Search className="size-4 shrink-0 text-muted-foreground" />
+        <Input
+          aria-label="Search businesses, products, or categories"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={cn(
+            "h-full min-w-0 border-0 bg-transparent px-0 text-sm text-ink shadow-none placeholder:text-muted-foreground/80 focus-visible:ring-0",
+            compact ? "h-full" : "h-auto py-0",
+          )}
+          placeholder="Business, product, or category"
+        />
+      </div>
+      {showLocationSelect ? (
+        <>
+          <div className="hidden h-7 w-px bg-rule sm:block" aria-hidden="true" />
+          <div className="flex items-center gap-2 border-t border-rule px-3 py-2.5 sm:w-44 sm:border-t-0">
+            <MapPin className="size-4 shrink-0 text-terracotta" />
+            <select
+              value={location}
+              onChange={(event) => onLocationChange?.(event.target.value)}
+              aria-label="Select neighbourhood"
+              className="w-full cursor-pointer bg-transparent text-sm font-medium text-ink focus:outline-none"
+            >
+              <option value="all">All areas</option>
+              {locations?.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </>
+      ) : (
+        <span className="hidden whitespace-nowrap border-l border-rule pl-3 text-xs text-muted-foreground sm:inline-flex sm:items-center sm:gap-1">
+          <MapPin className="size-3.5 text-terracotta" />
+          Karnataka
+        </span>
+      )}
       <Button
         type="submit"
         size="sm"
         aria-label="Search"
-        className={cn("shrink-0", !compact && "h-11 px-4")}
+        className={cn(
+          "shrink-0 rounded-lg bg-terracotta font-semibold text-white shadow-none hover:bg-terracotta-dark",
+          !compact && "h-auto px-6 py-3 text-sm",
+        )}
       >
         {compact ? <Search className="size-4" /> : "Search"}
       </Button>
@@ -772,7 +882,7 @@ export function PageTitle({
       <p className="mb-2 text-xs font-semibold uppercase tracking-[0.13em] text-primary">
         {eyebrow}
       </p>
-      <h1 className="text-[30px] font-semibold leading-[1.15] sm:text-[36px]">{title}</h1>
+      <h1 className="font-display text-[30px] font-medium leading-[1.15] text-ink sm:text-[38px]">{title}</h1>
       <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>
     </div>
   );
@@ -952,7 +1062,7 @@ export function VendorProductsTable({
                 </div>
               </td>
               <td className="py-3 text-muted-foreground">{product.category}</td>
-              <td className="py-3 font-medium">{formatPrice(product.price)}</td>
+              <td className="py-3 font-medium tabular-nums">{formatPrice(product.price)}</td>
               <td className="py-3">
                 <span className="inline-flex rounded-md bg-success-soft px-2 py-1 text-[11px] font-medium text-success">
                   {product.status}

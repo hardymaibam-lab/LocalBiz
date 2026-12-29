@@ -59,6 +59,17 @@ INSERT INTO public.businesses (
     'Hand-hammered copper water vessels and brass lamps awaiting administrator review.',
     'studio@hubballicopper.example.in',
     'pending'
+  ),
+  (
+    '11111111-1111-4111-8111-111111111106',
+    '99999999-9999-4999-8999-999999999906',
+    'clay-kiln-studio-demo',
+    'Clay & Kiln Studio',
+    'Home & living',
+    'Malleswaram, Bengaluru, Karnataka',
+    'Small-batch wheel-thrown ceramics, stoneware pour-overs, and warm tableware crafted in Malleswaram.',
+    'kiln@clayandkiln.example.in',
+    'approved'
   )
 ON CONFLICT (slug) DO NOTHING;
 
@@ -130,6 +141,28 @@ INSERT INTO public.products (
     240,
     'active',
     'pending'
+  ),
+  (
+    '22222222-2222-4222-8222-222222222207',
+    '11111111-1111-4111-8111-111111111106',
+    'speckled-stoneware-pour-over-demo',
+    'Speckled Stoneware Pour-Over',
+    'Home & living',
+    'Wheel-thrown ceramic coffee pour-over glazed in warm oatmeal and toasted iron oxide speckles.',
+    420,
+    'active',
+    'approved'
+  ),
+  (
+    '22222222-2222-4222-8222-222222222208',
+    '11111111-1111-4111-8111-111111111104',
+    'mens-boho-cotton-kurta-demo',
+    'Men''s Boho Cotton Kurta',
+    'Apparel',
+    'Breathable cream cotton kurta accented with hand-embroidered gold spiral motifs, tailored in Mangaluru.',
+    1390,
+    'active',
+    'approved'
   )
 ON CONFLICT (slug) DO NOTHING;
 

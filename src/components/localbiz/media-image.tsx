@@ -17,11 +17,11 @@ export function LocalBizImage({
   loading?: "eager" | "lazy";
 }) {
   const [resolved, setResolved] = useState(() =>
-    src.startsWith("http") || src.startsWith("/") ? src : "",
+    src.startsWith("http") || src.startsWith("/") || src.startsWith("data:") ? src : "",
   );
   useEffect(() => {
     let active = true;
-    if (!src || src.startsWith("http") || src.startsWith("/")) {
+    if (!src || src.startsWith("http") || src.startsWith("/") || src.startsWith("data:")) {
       setResolved(src);
       return () => {
         active = false;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { businesses, filterBusinesses, filterEventsByDays, formatPrice, getFallbackListingImage, groupProductViews, isExampleListing } from "@/lib/localbiz-data";
+import { businesses, filterBusinesses, filterEventsByDays, formatPrice, getBusiness, getFallbackListingImage, getFallbackOfferImage, getFallbackProductImage, getProduct, groupProductViews, isExampleListing } from "@/lib/localbiz-data";
 import { hasLocalBizRole } from "@/lib/localbiz-auth";
 import { getKarnatakaDate, isAllowedBusinessImage, isPromotionPubliclyVisible } from "@/lib/localbiz-cloud";
 
@@ -84,6 +84,31 @@ describe("LocalBiz listing photo fallbacks", () => {
     expect(getFallbackListingImage("malnad-harvest-market-demo", "Fresh produce")).toBe(businesses[1].image);
     expect(getFallbackListingImage("bengaluru-oven-house-demo", "Food & bakery")).toBe(businesses[2].image);
     expect(getFallbackListingImage("karavali-everyday-demo", "Apparel")).toBe(businesses[3].image);
+  });
+
+  it("maps editorial business, product, and offer records to updated Images.zip assets", () => {
+    expect(getFallbackListingImage("bengaluru-bun-house", "Food & bakery")).toContain("bengaluru-bun-house-indiranagar");
+    expect(getFallbackListingImage("clay-kiln-studio", "Home & living")).toContain("clay-kiln-studio-malleswaram");
+    expect(getFallbackListingImage("kaveri-handlooms", "Crafts & gifts")).toContain("kaveri-handlooms-jayanagar");
+    expect(getFallbackListingImage("malnad-harvest-market", "Fresh produce")).toContain("malnad-harvest-market-koramangala");
+    expect(getFallbackListingImage("karavali-everyday-demo", "Apparel")).toContain("karavali-everyday");
+
+    expect(getFallbackProductImage("bun-box", "Bengaluru Bun Box (Pack of 6)", "Food & bakery", "bengaluru-bun-house", "Food & bakery")).toContain("bengaluru-bun-box");
+    expect(getFallbackProductImage("pour-over", "Speckled Stoneware Pour-Over", "Pottery", "clay-kiln-studio", "Home & living")).toContain("speckled-stoneware-pour-over");
+    expect(getFallbackProductImage("runner", "Toda Table Runner", "Home & living", "kaveri-handlooms", "Crafts & gifts")).toContain("toda-table-runner");
+    expect(getFallbackProductImage("saree", "Deep Magenta Kanchipuram Saree", "Apparel", "kaveri-handlooms", "Crafts & gifts")).toContain("deep-magenta-pink-kanchipuram-saree");
+    expect(getFallbackProductImage("harvest", "Malnad Harvest Box", "Fresh produce", "malnad-harvest-market", "Fresh produce")).toContain("harvest-produce");
+    expect(getFallbackProductImage("karavali-shirt", "Karavali Breeze Cotton Shirt", "Apparel", "karavali-everyday-demo", "Apparel")).toContain("karavalli-breeze-cotton-shirt");
+    expect(getFallbackProductImage("mens-kurta", "Men's Boho Cotton Kurta", "Apparel", "karavali-everyday-demo", "Apparel")).toContain("mens-boho-cotton-kurta");
+
+    expect(getFallbackOfferImage("Morning bun offer", "Freshly baked buns", "bengaluru-bun-house", "Food & bakery")).toContain("bengaluru-bun-box");
+    expect(getFallbackOfferImage("Weekend box", "Seasonal harvest produce bundle", "malnad-harvest-market", "Fresh produce")).toContain("harvest-produce");
+    expect(getFallbackOfferImage("Coastal shirt promo", "Karavali Breeze Cotton Shirt", "karavali-everyday-demo", "Apparel")).toContain("karavalli-breeze-cotton-shirt");
+    expect(getFallbackOfferImage("Festive kurta", "Men's Boho Cotton Kurta", "karavali-everyday-demo", "Apparel")).toContain("mens-boho-cotton-kurta");
+
+    expect(getBusiness("clay-kiln-studio-demo")?.name).toBe("Clay & Kiln Studio");
+    expect(getProduct("speckled-stoneware-pour-over-demo")?.business.name).toBe("Clay & Kiln Studio");
+    expect(getProduct("mens-boho-cotton-kurta-demo")?.business.name).toBe("Karavali Everyday");
   });
 });
 

@@ -69,15 +69,18 @@ import {
   products,
   formatPrice,
   getBusiness,
+  getFallbackOfferImage,
   getProduct,
   isExampleListing,
+  supplementalBusinesses,
+  supplementalProducts,
   filterEventsByDays,
   filterBusinesses,
   groupProductViews,
   type Business,
   type LocalProduct,
 } from "@/lib/localbiz-data";
-import heroImage from "@/assets/localbiz-marketplace-hero.jpg";
+import heroImage from "@/assets/Images/hero-picture.png";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocalBizMember } from "@/lib/localbiz-auth";
@@ -123,9 +126,24 @@ import { getPrivateMediaUrl } from "@/lib/localbiz-cloud";
 import { useVendorData } from "@/lib/use-localbiz-data";
 import { LocalBizImage } from "@/components/localbiz/media-image";
 
+function getShortAreaLabel(location: string): string {
+  const parts = location
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const lastPart = parts.at(-1);
+  const secondLastPart = parts.at(-2);
+  if (parts.length >= 2 && lastPart?.toLowerCase() === "karnataka" && secondLastPart) {
+    return secondLastPart;
+  }
+  return parts[0] ?? location;
+}
+
 export function HomePage() {
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const [activeArea, setActiveArea] = useState<string>("all");
+  const [showAllProducts, setShowAllProducts] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [liveBusinesses, setLiveBusinesses] = useState<Awaited<ReturnType<typeof import("@/lib/localbiz-cloud").listApprovedBusinesses>>>([]);
@@ -156,51 +174,153 @@ export function HomePage() {
       .finally(() => { if (active) setOffersLoading(false); });
     return () => { active = false; };
   }, [offersRetryKey]);
-  const displayBusinesses = liveBusinesses;
-  const displayProducts = liveProducts;
-  const filtered = useMemo(
+
+  const displayBusinesses = useMemo(() => {
+    if (liveBusinesses.length === 0) return liveBusinesses;
+    const seen = new Set(liveBusinesses.map((b) => b.name.trim().toLowerCase()));
+    const missing = supplementalBusinesses.filter((b) => !seen.has(b.name.trim().toLowerCase()));
+    return [...liveBusinesses, ...missing];
+  }, [liveBusinesses]);
+
+  const displayProducts = useMemo(() => {
+    if (liveProducts.length === 0) return liveProducts;
+    const seen = new Set(liveProducts.map((p) => p.name.trim().toLowerCase()));
+    const missing = supplementalProducts
+      .filter((p) => !seen.has(p.name.trim().toLowerCase()))
+      .map((p) => {
+        const matchedBusiness = displayBusinesses.find(
+          (b) => b.name.trim().toLowerCase() === p.business.name.trim().toLowerCase(),
+        );
+        return matchedBusiness ? { ...p, business: matchedBusiness } : p;
+      });
+    const combined = [...liveProducts, ...missing];
+    const priority = (name: string) => {
+      const lower = name.toLowerCase();
+      if (lower.includes("speckled stoneware")) return 0;
+      if (lower.includes("bengaluru bun box")) return 1;
+      if (lower.includes("karavali breeze") || lower.includes("karavalli breeze")) return 2;
+      if (lower.includes("boho cotton kurta")) return 3;
+      if (lower.includes("malnad harvest box")) return 4;
+      if (lower.includes("table runner")) return 5;
+      if (lower.includes("kanchipuram") || lower.includes("handloom stole")) return 6;
+      return 10;
+    };
+    return [...combined].sort((a, b) => priority(a.name) - priority(b.name));
+  }, [liveProducts, displayBusinesses]);
+
+  const locationOptions = useMemo(() => {
+    const unique = [...new Set(displayBusinesses.map((business) => business.location))].sort();
+    return unique.map((value) => ({ value, label: getShortAreaLabel(value) }));
+  }, [displayBusinesses]);
+
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const filteredBusinesses = useMemo(
     () =>
       displayBusinesses.filter(
         (b) =>
           (!activeCategory || b.category === activeCategory) &&
-          (!query ||
-            `${b.name} ${b.category} ${b.description} ${b.location} ${displayProducts.filter((p) => p.business.slug === b.slug).map((p) => `${p.name} ${p.category}`).join(" ")}`
+          (activeArea === "all" || b.location === activeArea) &&
+          (!normalizedQuery ||
+            `${b.name} ${b.category} ${b.description} ${b.location} ${displayProducts
+              .filter((p) => p.business.slug === b.slug)
+              .map((p) => `${p.name} ${p.category}`)
+              .join(" ")}`
               .toLowerCase()
-              .includes(query.toLowerCase())),
+              .includes(normalizedQuery)),
       ),
-    [query, activeCategory, displayBusinesses, displayProducts],
+    [normalizedQuery, activeCategory, activeArea, displayBusinesses, displayProducts],
   );
+
+  const filteredProducts = useMemo(
+    () =>
+      displayProducts.filter(
+        (p) =>
+          (!activeCategory ||
+            p.business.category === activeCategory ||
+            p.category.toLowerCase() === activeCategory.toLowerCase()) &&
+          (activeArea === "all" || p.business.location === activeArea) &&
+          (!normalizedQuery ||
+            `${p.name} ${p.category} ${p.business.name} ${p.business.category} ${p.business.location}`
+              .toLowerCase()
+              .includes(normalizedQuery)),
+      ),
+    [normalizedQuery, activeCategory, activeArea, displayProducts],
+  );
+
+  // Keep the homepage product grid strictly balanced with zero orphan cards on initial view.
+  const canToggleAll = filteredProducts.length > 4;
+  const visibleProducts = showAllProducts
+    ? filteredProducts
+    : filteredProducts.length >= 4
+      ? filteredProducts.slice(0, 4)
+      : filteredProducts;
+
+  const productsGridClass =
+    visibleProducts.length === 1
+      ? "grid grid-cols-1 max-w-sm gap-5"
+      : visibleProducts.length === 2
+        ? "grid grid-cols-1 sm:grid-cols-2 gap-5"
+        : visibleProducts.length === 3
+          ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+          : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5";
+
+  const hasActiveFilters = Boolean(activeCategory || activeArea !== "all" || normalizedQuery);
+  const activeFilterSummary = useMemo(() => {
+    const parts: string[] = [activeCategory ?? "All categories"];
+    if (activeArea !== "all") parts.push(getShortAreaLabel(activeArea));
+    if (normalizedQuery) parts.push(`"${query.trim()}"`);
+    return `Showing: ${parts.join(" · ")}`;
+  }, [activeCategory, activeArea, normalizedQuery, query]);
+
+  const resetFilters = () => {
+    setActiveCategory(null);
+    setActiveArea("all");
+    setQuery("");
+    setShowAllProducts(false);
+  };
+
   return (
-    <>
+    <div className="flex min-h-screen flex-col bg-linen text-ink">
       <CustomerHeader active="home" />
-      <main>
-        <section className="relative isolate min-h-[580px] overflow-hidden bg-sidebar sm:min-h-[620px]">
-          <img
-            src={heroImage}
-            width={1536}
-            height={1024}
-            alt="A local craft-shop owner preparing handmade goods"
-            className="absolute inset-0 -z-20 size-full object-cover object-center"
-          />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-sidebar/95 via-sidebar/75 to-sidebar/15" />
-          <div className="mx-auto grid min-h-[580px] max-w-[1280px] items-center px-5 py-16 sm:min-h-[620px] sm:px-9 sm:py-20">
-            <div className="max-w-[650px] text-sidebar-accent-foreground">
-              <p className="mb-4 inline-flex items-center gap-2 rounded-md border border-sidebar-border bg-sidebar/50 px-3 py-1.5 text-xs font-medium">
-                <span className="size-1.5 rounded-full bg-sidebar-primary" />A little more local, a
-                lot more connected
-              </p>
-              <h1 className="max-w-[620px] text-[42px] font-semibold leading-[1.06] sm:text-[56px]">
-                Discover local businesses.{" "}
-                <span className="text-sidebar-primary">Support your community.</span>
+      <main className="flex-1">
+        {/* 1. HERO SECTION */}
+        <section className="relative w-full overflow-hidden bg-ink">
+          <div className="absolute inset-0">
+            <img
+              src={heroImage}
+              width={1536}
+              height={1024}
+              alt="Local Karnataka artisans, fresh bakes, handloom textiles, and neighbourhood produce showcased on LocalBiz"
+              className="size-full object-cover object-center opacity-70"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#1C1917]/90 via-[#1C1917]/75 to-[#1C1917]/40" />
+          </div>
+          <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:px-8 lg:py-32">
+            <div className="max-w-2xl">
+              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-linen/20 bg-linen/10 px-3 py-1 text-xs font-medium uppercase tracking-wide text-linen">
+                <span className="size-1.5 rounded-full bg-amber-300" aria-hidden="true" />
+                Karnataka Independent Directory
+              </div>
+              <h1 className="font-display text-4xl font-medium leading-[1.08] tracking-tight text-linen sm:text-5xl lg:text-[56px]">
+                Discover local businesses.
+                <br />
+                <span className="italic text-hero-warm">Support your community.</span>
               </h1>
-              <p className="mt-5 max-w-[490px] text-[15px] leading-7 text-sidebar-foreground sm:text-base">
-                From fresh market mornings to handwoven finds, meet the independent businesses
-                making Karnataka feel like home.
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-linen/85 sm:text-lg">
+                From fresh market mornings to handwoven finds, meet the independent makers who give
+                Karnataka its neighbourhood character.
               </p>
-              <div className="mt-8 max-w-[560px]">
+              <div className="mt-8">
                 <CustomerSearch
                   value={query}
                   onChange={setQuery}
+                  locations={locationOptions}
+                  location={activeArea}
+                  onLocationChange={(area) => {
+                    setActiveArea(area);
+                    setShowAllProducts(false);
+                  }}
                   onSubmit={() =>
                     document
                       .getElementById("businesses")
@@ -208,132 +328,347 @@ export function HomePage() {
                   }
                 />
               </div>
-              <div className="mt-4 flex items-center gap-2 text-xs text-sidebar-foreground">
-                <MapPinIcon />
-                <span>Showing independent businesses around Karnataka</span>
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-linen/70">
+                <CheckCircle2 className="size-3.5 text-linen/70" aria-hidden="true" />
+                Showing approved independent businesses across Karnataka
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. VALUE STRIP */}
+        <section className="border-b border-rule bg-linen-alt">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 divide-y divide-rule md:grid-cols-3 md:divide-x md:divide-y-0">
+              <div className="py-5 md:pr-8">
+                <h2 className="text-sm font-semibold text-ink">Make a connection</h2>
+                <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                  Find shops, makers, and services right in your neighbourhood.
+                </p>
+              </div>
+              <div className="py-5 md:px-8">
+                <h2 className="text-sm font-semibold text-ink">Support local artisans</h2>
+                <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                  Meet the independent owners behind the craft you value.
+                </p>
+              </div>
+              <div className="py-5 md:pl-8">
+                <h2 className="text-sm font-semibold text-ink">Good things grow nearby</h2>
+                <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                  A thoughtful place to explore, save offers, and shop closer to home.
+                </p>
               </div>
             </div>
           </div>
         </section>
-        <section className="border-b border-border bg-card">
-          <div className="mx-auto grid max-w-[1280px] gap-0 px-5 py-5 sm:grid-cols-3 sm:px-9">
-            {[
-              {
-                a: "Made around here",
-                b: "Find shops, makers, and services near your neighbourhood.",
-              },
-              {
-                a: "People before platforms",
-                b: "Meet the independent businesses behind the things you love.",
-              },
-              {
-                a: "Good things grow locally",
-                b: "A thoughtful place to explore, connect, and shop closer to home.",
-              },
-            ].map((item, i) => (
-              <div
-                key={item.a}
-                className={cn("py-3 sm:px-5", i > 0 && "sm:border-l sm:border-border")}
-              >
-                <p className="text-sm font-semibold">{item.a}</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.b}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-        <section id="categories" className="scroll-mt-20 px-5 py-14 sm:px-9 sm:py-16">
-          <div className="mx-auto max-w-[1280px]">
+
+        {/* 3. CATEGORY FILTER RAIL */}
+        <section id="categories" className="scroll-mt-16 border-b border-rule pb-6 pt-12">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
               eyebrow="Find your kind of local"
               title="What are you looking for?"
-              text="Small shops, good food, handmade finds, and the people who make them."
+              rightSlot={
+                <p className="text-xs text-muted-foreground sm:text-sm">{activeFilterSummary}</p>
+              }
             />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
-              {categories.map((c) => (
-                <CategoryPill
-                  key={c.name}
-                  name={c.name}
-                  icon={c.icon}
-                  selected={activeCategory === c.name}
-                  onClick={() => {
-                    setActiveCategory(activeCategory === c.name ? null : c.name);
-                    document
-                      .getElementById("businesses")
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }}
-                />
-              ))}
+            <div
+              className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-2 sm:gap-3"
+              role="tablist"
+              aria-label="Filter by category"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeCategory === null}
+                onClick={() => {
+                  setActiveCategory(null);
+                  setShowAllProducts(false);
+                }}
+                className={cn(
+                  "cursor-pointer whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+                  activeCategory === null
+                    ? "border-ink bg-ink text-linen"
+                    : "border-rule bg-transparent text-muted-foreground hover:border-ink/40 hover:text-ink",
+                )}
+              >
+                All
+              </button>
+              {categories.map((c) => {
+                const isActive = activeCategory === c.name;
+                return (
+                  <button
+                    key={c.name}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      setActiveCategory(isActive ? null : c.name);
+                      setShowAllProducts(false);
+                    }}
+                    className={cn(
+                      "cursor-pointer whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors",
+                      isActive
+                        ? "border-ink bg-ink text-linen"
+                        : "border-rule bg-transparent text-muted-foreground hover:border-ink/40 hover:text-ink",
+                    )}
+                  >
+                    {c.name}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </section>
-        <section id="businesses" className="scroll-mt-20 bg-muted/55 px-5 py-14 sm:px-9 sm:py-16">
-          <div className="mx-auto max-w-[1280px]">
+
+        {/* 4. MEET YOUR NEIGHBOURS (3-col grid) */}
+        <section id="businesses" className="scroll-mt-16 border-b border-rule py-14">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
-              eyebrow="Good people, close by"
+              eyebrow="Real people, close by"
+              eyebrowClassName="text-muted-foreground"
               title="Meet your neighbours"
               text="Independent Karnataka businesses worth getting to know."
-              action="Explore all businesses"
+              rightSlot={
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  {hasActiveFilters && (
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="cursor-pointer rounded-lg border border-rule bg-card px-4 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:border-ink/40 hover:text-ink"
+                    >
+                      Reset filters
+                    </button>
+                  )}
+                  <Link
+                    to="/explore"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rule bg-card px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-ink/40"
+                  >
+                    View all businesses
+                    <ArrowRight className="size-3.5" />
+                  </Link>
+                </div>
+              }
             />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.slice(0, 3).map((b) => (
-                <BusinessCard key={b.slug} business={b} />
-              ))}
-            </div>
-            {loadError && <p role="status" className="rounded-lg border border-border bg-card px-5 py-10 text-center text-sm text-muted-foreground">Approved storefronts could not be loaded. Please try again later.</p>}
-            {!loading && !loadError && liveBusinesses.length === 0 && filtered.length === 0 && <p className="rounded-lg border border-border bg-card px-5 py-10 text-center text-sm text-muted-foreground">No approved storefronts yet. Register your business to get started.</p>}
-            {liveBusinesses.length > 0 && filtered.length === 0 && (
-              <p className="rounded-lg border border-border bg-card px-5 py-10 text-center text-sm text-muted-foreground">
-                No businesses match that search yet. Try another name or category.
+            {filteredBusinesses.length > 0 && (
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {filteredBusinesses.map((b) => (
+                  <BusinessCard key={b.slug} business={b} />
+                ))}
+              </div>
+            )}
+            {loadError && (
+              <p role="status" className="rounded-xl border border-rule bg-card px-5 py-12 text-center text-sm text-muted-foreground">
+                Approved storefronts could not be loaded. Please try again later.
+              </p>
+            )}
+            {!loading && !loadError && liveBusinesses.length === 0 && filteredBusinesses.length === 0 && (
+              <div className="rounded-xl border border-rule bg-card px-5 py-12 text-center">
+                <p className="font-display text-xl text-ink">No approved storefronts yet</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Register your business to get started on LocalBiz.
+                </p>
+              </div>
+            )}
+            {liveBusinesses.length > 0 && filteredBusinesses.length === 0 && (
+              <div className="rounded-xl border border-rule bg-card px-5 py-12 text-center">
+                <p className="font-display text-xl text-ink">No matching neighbours found</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Try clearing your search or selecting a different area or category.
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* 5. CURRENT LOCAL OFFERS (Ticket-style horizontal ledger strip) */}
+        <section id="offers" className="scroll-mt-16 border-b border-rule bg-linen-alt py-14">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <SectionHeading
+              eyebrow="Approved promotions"
+              eyebrowClassName="text-amber-ink"
+              title="Current local offers"
+              text="Limited-time deals shared directly by independent shop owners."
+              rightSlot={
+                !offersLoading && !offersError && offers.length > 0 ? (
+                  <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                    {offers.length} active {offers.length === 1 ? "offer" : "offers"}
+                  </span>
+                ) : null
+              }
+            />
+            {offers.length > 0 ? (
+              <div className="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-card">
+                {offers.map((offer) => {
+                  const isProduce = offer.business.category === "Fresh produce";
+                  const offerImage =
+                    offer.image_url?.trim() ||
+                    getFallbackOfferImage(
+                      offer.title,
+                      offer.details,
+                      offer.business.slug,
+                      offer.business.category,
+                      offer.business.name,
+                    );
+                  return (
+                    <div
+                      key={offer.id}
+                      className="flex flex-col justify-between gap-4 p-5 transition-colors hover:bg-linen/50 sm:p-6 md:flex-row md:items-center"
+                    >
+                      <div className="flex items-start gap-4">
+                        <div className="size-16 shrink-0 overflow-hidden rounded-lg border border-rule bg-linen-alt sm:size-[72px]">
+                          <LocalBizImage
+                            src={offerImage}
+                            alt={`${offer.title} offered by ${offer.business.name} in ${getShortAreaLabel(offer.business.location)}`}
+                            width={144}
+                            height={144}
+                            loading="lazy"
+                            className="size-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={cn(
+                                "rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
+                                isProduce
+                                  ? "bg-botanical/10 text-botanical"
+                                  : "bg-amber-bg text-amber-ink",
+                              )}
+                            >
+                              {offer.business.category}
+                            </span>
+                            {isExampleListing(offer.business) && (
+                              <span className="rounded border border-rule bg-linen px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                Example
+                              </span>
+                            )}
+                            <span className="text-xs text-muted-foreground">
+                              {offer.business.name} · {getShortAreaLabel(offer.business.location)}
+                            </span>
+                          </div>
+                          <h3 className="mt-1.5 text-base font-semibold text-ink">{offer.title}</h3>
+                          <p className="mt-0.5 text-sm text-muted-foreground">{offer.details}</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 pl-20 sm:pl-[88px] md:shrink-0 md:flex-nowrap md:pl-0">
+                        <span className="rounded border border-dashed border-ink/30 bg-linen px-3 py-1.5 font-mono text-xs font-semibold tabular-nums tracking-wide text-ink">
+                          {offer.valid_until ? `Valid till ${offer.valid_until}` : "Ongoing"}
+                        </span>
+                        <Link
+                          to="/business/$slug"
+                          params={{ slug: offer.business.slug }}
+                          className="inline-flex items-center gap-1 rounded-lg bg-terracotta px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-terracotta-dark"
+                        >
+                          View shop
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : offersLoading ? (
+              <p role="status" className="rounded-xl border border-rule bg-card py-10 text-center text-sm text-muted-foreground">
+                Loading current offers…
+              </p>
+            ) : offersError ? (
+              <div className="flex flex-col items-center gap-3 rounded-xl border border-rule bg-card py-10 text-center">
+                <p role="status" className="text-sm text-muted-foreground">
+                  Current offers could not be loaded.
+                </p>
+                <Button variant="outline" size="sm" className="rounded-lg border-rule bg-card" onClick={() => setOffersRetryKey((key) => key + 1)}>
+                  <RefreshCw />
+                  Try again
+                </Button>
+              </div>
+            ) : (
+              <p className="rounded-xl border border-rule bg-card py-10 text-center text-sm text-muted-foreground">
+                No current offers from approved businesses.
               </p>
             )}
           </div>
         </section>
-        <section id="offers" className="scroll-mt-20 border-y border-border bg-card px-5 py-12 sm:px-9 sm:py-14">
-          <div className="mx-auto max-w-[1280px]">
-            <SectionHeading eyebrow="Approved promotions" title="Current local offers" text="Offers shared by approved LocalBiz businesses." />
-            {offers.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{offers.map((offer) => <Link key={offer.id} to="/business/$slug" params={{ slug: offer.business.slug }} className="group flex min-w-0 items-start gap-3 rounded-lg border border-border p-4 transition-colors hover:border-primary/40"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-secondary text-primary"><Tag className="size-5" /></span><span className="min-w-0">{isExampleListing(offer.business) && <span className="mb-1 inline-block rounded bg-warning-soft px-1.5 py-0.5 text-[10px] font-medium text-warning">Example</span>}<span className="block text-sm font-semibold">{offer.title}</span><span className="mt-1 block text-xs text-muted-foreground">{offer.business.name}</span><span className="mt-2 block line-clamp-2 text-xs leading-5 text-muted-foreground">{offer.details}</span>{offer.valid_until && <span className="mt-2 block text-[11px] font-medium text-primary">Valid through {offer.valid_until}</span>}</span></Link>)}</div> : offersLoading ? <p role="status" className="border-t border-border py-8 text-center text-sm text-muted-foreground">Loading current offers…</p> : offersError ? <div className="flex flex-col items-center gap-3 border-t border-border py-8 text-center"><p role="status" className="text-sm text-muted-foreground">Current offers could not be loaded.</p><Button variant="outline" size="sm" onClick={() => setOffersRetryKey((key) => key + 1)}><RefreshCw />Try again</Button></div> : <p className="border-t border-border py-8 text-center text-sm text-muted-foreground">No current offers from approved businesses.</p>}
-          </div>
-        </section>
-        <section className="px-5 py-14 sm:px-9 sm:py-16">
-          <div className="mx-auto max-w-[1280px]">
+
+        {/* 6. MADE, GROWN, AND BAKED HERE (Balanced 4-col product grid, zero orphans) */}
+        <section id="products" className="py-14">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <SectionHeading
               eyebrow="A little local love"
               title="Made, grown, and baked here"
-              text="Explore products from approved local businesses."
-              action="See all finds"
+              text="Curated everyday goods from approved local businesses."
+              rightSlot={
+                canToggleAll ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllProducts((prev) => !prev)}
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-lg border border-rule bg-card px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-ink/40 sm:self-auto"
+                  >
+                    {showAllProducts ? "Show 4 featured ↑" : `Show all ${filteredProducts.length} items →`}
+                  </button>
+                ) : (
+                  <Link
+                    to="/explore"
+                    className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-rule bg-card px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-ink/40 sm:self-auto"
+                  >
+                    See all finds
+                    <ArrowRight className="size-3.5" />
+                  </Link>
+                )
+              }
             />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-              {displayProducts.map((p) => (
-                <ProductCard key={p.slug} product={p} />
-              ))}
-            </div>
-            {!loading && !loadError && !liveProducts.length && <p className="border-t border-border py-8 text-center text-sm text-muted-foreground">No approved product listings yet.</p>}
+            {visibleProducts.length > 0 && (
+              <div className={productsGridClass}>
+                {visibleProducts.map((p) => (
+                  <ProductCard key={p.slug} product={p} />
+                ))}
+              </div>
+            )}
+            {!loading && !loadError && liveProducts.length === 0 && (
+              <div className="rounded-xl border border-rule bg-card py-10 text-center">
+                <p className="font-display text-lg text-ink">No approved product listings yet</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Check back soon as local shops publish new finds.
+                </p>
+              </div>
+            )}
+            {!loading && !loadError && liveProducts.length > 0 && filteredProducts.length === 0 && (
+              <div className="rounded-xl border border-rule bg-card py-10 text-center">
+                <p className="font-display text-lg text-ink">No matching products</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Try resetting filters to browse all local goods.
+                </p>
+              </div>
+            )}
           </div>
         </section>
-        <section className="mx-5 mb-14 overflow-hidden rounded-xl bg-gradient-primary sm:mx-9 sm:mb-16">
-          <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-6 px-6 py-8 text-primary-foreground sm:flex-row sm:items-center sm:px-10 sm:py-10">
-            <div>
-              <p className="text-xs font-medium text-primary-foreground/75">
+
+        {/* 7. BOTTOM CTA BANNER (Solid #2F4F3E Botanical Green) */}
+        <section id="for-businesses" className="bg-botanical text-linen">
+          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-8 px-4 py-14 sm:px-6 sm:py-16 md:flex-row md:items-center lg:px-8">
+            <div className="max-w-xl">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-linen/70">
                 For independent businesses
               </p>
-              <h2 className="mt-2 text-2xl font-semibold">
+              <h2 className="mt-2 font-display text-3xl font-medium leading-tight text-linen sm:text-4xl">
                 Your corner of the community starts here.
               </h2>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-primary-foreground/80">
-                Give your business a place to be found, share what you make, and see what your
-                neighbours love.
+              <p className="mt-3 text-sm leading-relaxed text-linen/80 sm:text-base">
+                Give your business a calm, honest place to be found, publish weekend offers, and
+                understand what your neighbours love most.
               </p>
             </div>
-            <Button asChild variant="secondary" className="shrink-0">
-              <Link to="/vendor">
-                Visit business dashboard <ArrowRight />
-              </Link>
-            </Button>
+            <Link
+              to="/vendor"
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-linen px-6 py-3.5 text-sm font-semibold text-botanical-dark transition-colors hover:bg-white"
+            >
+              Visit business dashboard
+              <ArrowRight className="size-4" />
+            </Link>
           </div>
         </section>
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }
 
@@ -497,7 +832,9 @@ export function ExplorePage() {
 
 export function BusinessDetailPage({ slug }: { slug: string }) {
   const [business, setBusiness] = useState<Business | undefined>(() => getBusiness(slug));
-  const [ownProducts, setOwnProducts] = useState(() => products.filter((p) => p.business.slug === slug));
+  const [ownProducts, setOwnProducts] = useState<LocalProduct[]>(() =>
+    [...products, ...supplementalProducts].filter((p) => p.business.slug === slug),
+  );
   const [promotions, setPromotions] = useState<Awaited<ReturnType<typeof listPublicPromotions>>>([]);
   const [loading, setLoading] = useState(true);
   const { member } = useLocalBizMember();
@@ -510,14 +847,32 @@ export function BusinessDetailPage({ slug }: { slug: string }) {
       const selectedBusiness = liveBusiness ?? getBusiness(slug);
       setBusiness(selectedBusiness);
       if (!selectedBusiness) { setOwnProducts([]); setPromotions([]); setLoading(false); return; }
+      const extraForBusiness = supplementalProducts.filter(
+        (product) =>
+          product.business.slug === slug ||
+          product.business.name.trim().toLowerCase() === selectedBusiness.name.trim().toLowerCase(),
+      );
       if (selectedBusiness.id) {
         const [productRows, promotionRows] = await Promise.all([
           import("@/lib/localbiz-cloud").then((api) => api.getProductsForBusiness(selectedBusiness)),
           listPublicPromotions(selectedBusiness.id),
         ]);
-        if (active) { setOwnProducts(productRows); setPromotions(promotionRows); }
+        const seen = new Set(productRows.map((p) => p.name.trim().toLowerCase()));
+        const merged = [
+          ...productRows,
+          ...extraForBusiness
+            .filter((p) => !seen.has(p.name.trim().toLowerCase()))
+            .map((p) => ({ ...p, business: selectedBusiness })),
+        ];
+        if (active) { setOwnProducts(merged); setPromotions(promotionRows); }
       } else {
-        setOwnProducts(products.filter((product) => product.business.slug === slug));
+        setOwnProducts(
+          [...products, ...supplementalProducts].filter(
+            (product) =>
+              product.business.slug === slug ||
+              product.business.name.trim().toLowerCase() === selectedBusiness.name.trim().toLowerCase(),
+          ),
+        );
         setPromotions([]);
       }
       if (active) setLoading(false);
@@ -525,7 +880,11 @@ export function BusinessDetailPage({ slug }: { slug: string }) {
       if (!active) return;
       const example = getBusiness(slug);
       setBusiness(example);
-      setOwnProducts(example ? products.filter((product) => product.business.slug === slug) : []);
+      setOwnProducts(
+        example
+          ? [...products, ...supplementalProducts].filter((product) => product.business.slug === slug)
+          : [],
+      );
       setLoading(false);
     });
     return () => { active = false; };
@@ -1590,7 +1949,7 @@ export function LoginPage() {
           width={1536}
           height={1024}
           className="absolute inset-0 size-full object-cover opacity-75"
-          alt="A local maker preparing a shop for the day"
+          alt="Local Karnataka artisans, fresh bakes, handloom textiles, and neighbourhood produce"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-sidebar/95 via-sidebar/35 to-sidebar/15" />
         <div className="absolute inset-x-0 bottom-0 p-12 text-sidebar-accent-foreground">
